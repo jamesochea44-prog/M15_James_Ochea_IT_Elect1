@@ -1,14 +1,14 @@
 // App.js
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-/*import CounterApp from './CounterApp';*/
-import ColorChangerApp from './ColorChangerApp';
+import CounterApp from './CounterApp';
+/*import ColorChangerApp from './ColorChangerApp';*/
 
 const App = () => {
   return (
     <View style={styles.appContainer}>
-     { /*<CounterApp />*/}
-     <ColorChangerApp />
+     <CounterApp />
+     {/*<ColorChangerApp />*/}
     </View>
   );
 };
