@@ -1,42 +1,45 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  FlatList, 
-  StyleSheet, 
-  KeyboardAvoidingView, 
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  FlatList,
+  StyleSheet,
+  KeyboardAvoidingView,
   Platform,
-  ScrollView,
-  SectionList,
-  Modal,
-  TouchableWithoutFeedback,
-  Keyboard
+  Keyboard,
+  Image
 } from 'react-native';
 
 const ChatAndComment = () => {
   const [activeTab, setActiveTab] = useState('chat'); // 'chat' or 'comments'
   const [messages, setMessages] = useState([
-    { 
-      id: '1', 
-      text: 'Hi James?', 
+    {
+      id: '1',
+      text: 'Hi James? I can help you with general info!',
       sender: 'bot',
+      timestamp: new Date().toLocaleTimeString()
+    },
+    {
+      id: '2',
+      text: 'Hello there, ChatBuddy! What is your name again?',
+      sender: 'James', 
       timestamp: new Date().toLocaleTimeString()
     }
   ]);
   const [comments, setComments] = useState([
-    { 
-      id: '1', 
-      text: 'Hi Mike my love mwaa!', 
-      user: 'Shana', 
+    {
+      id: '1',
+      text: 'Hi Mike my love mwaa! This app looks great!',
+      user: 'Shana',
       timestamp: '2 hours ago',
       likes: 3
     },
-    { 
-      id: '2', 
-      text: 'Hilom Shana mura kag tala tskkkk!', 
-      user: 'Mike', 
+    {
+      id: '2',
+      text: 'Hilom Shana mura kag tala tskkkk!',
+      user: 'Mike',
       timestamp: '1 hour ago',
       likes: 5
     },
@@ -44,24 +47,58 @@ const ChatAndComment = () => {
   const [inputText, setInputText] = useState('');
   const [newComment, setNewComment] = useState('');
   const flatListRef = useRef(null);
-  const [isKeyboardVisible, setKeyboardVisible] = useState(false);
 
-  // Keyboard visibility handler
-  useEffect(() => {
-    const keyboardDidShowListener = Keyboard.addListener(
-      'keyboardDidShow',
-      () => setKeyboardVisible(true)
-    );
-    const keyboardDidHideListener = Keyboard.addListener(
-      'keyboardDidHide',
-      () => setKeyboardVisible(false)
-    );
+  // --- Image Sources ---
+  // NOTE: Ensure these files exist in your 'assets' folder!
+  const imageSources = {
+    James: require('./assets/james.jpg'),
+    'You (User)': require('./assets/james.jpg'), 
+    bot: require('./assets/bot.jpg'), 
+    Shana: require('./assets/shana.jpg'), 
+    Mike: require('./assets/mike.jpg'), 
+  };
+  // --------------------
 
-    return () => {
-      keyboardDidShowListener.remove();
-      keyboardDidHideListener.remove();
-    };
-  }, []);
+  // Utility to generate a consistent color based on a string (e.g., user name)
+  const getProfileColor = (name) => {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    let color = '#';
+    for (let i = 0; i < 3; i++) {
+      let value = (hash >> (i * 8)) & 0xFF;
+      color += ('00' + value.toString(16)).substr(-2);
+    }
+    return color;
+  };
+
+  // Function to render Profile Picture (Image or Fallback Avatar)
+  const renderProfilePicture = (name) => {
+    const isBot = name === 'bot';
+    const imageSource = imageSources[name];
+
+    if (imageSource) {
+      // Use the Image component if a source is defined
+      return (
+        <Image 
+          source={imageSource} 
+          style={styles.avatar} 
+          resizeMode="cover" 
+        />
+      );
+    } 
+    
+    // Fallback: Use the generated colored initial avatar
+    const initial = isBot ? '🤖' : name.startsWith('You') ? 'Y' : name.charAt(0).toUpperCase();
+    const color = isBot ? '#6B5B95' : getProfileColor(name);
+
+    return (
+      <View style={[styles.avatar, { backgroundColor: color }]}>
+        <Text style={styles.avatarText}>{initial}</Text>
+      </View>
+    );
+  };
 
   // Auto-scroll to bottom when new messages are added
   useEffect(() => {
@@ -82,14 +119,8 @@ const ChatAndComment = () => {
       return 'I can help you with general information, answer questions, or just chat! What would you like to know?';
     } else if (lowerCaseMessage.includes('thank')) {
       return "You're welcome! Is there anything else I can help with?";
-    } else if (lowerCaseMessage.includes('bye') || lowerCaseMessage.includes('goodbye')) {
-      return 'Goodbye! Have a wonderful day! 😊';
-    } else if (lowerCaseMessage.includes('comment') || lowerCaseMessage.includes('comments')) {
-      return 'You can switch to the comments tab to see what others are saying! Just tap on the "Comments" button above.';
     } else if (lowerCaseMessage.includes('name')) {
       return 'I\'m your friendly chatbot! You can call me ChatBuddy.';
-    } else if (lowerCaseMessage.includes('weather')) {
-      return 'I don\'t have access to real-time weather data, but I hope it\'s beautiful wherever you are!';
     } else {
       return "That's interesting! I'm still learning, but I'd love to chat more about that. Could you tell me more?";
     }
@@ -98,11 +129,13 @@ const ChatAndComment = () => {
   const handleSendMessage = () => {
     if (inputText.trim() === '') return;
 
+    const currentUserName = 'James';
+
     // Add user message
     const userMessage = {
       id: Date.now().toString(),
       text: inputText,
-      sender: 'user',
+      sender: currentUserName,
       timestamp: new Date().toLocaleTimeString()
     };
 
@@ -123,11 +156,12 @@ const ChatAndComment = () => {
 
   const handleAddComment = () => {
     if (newComment.trim() === '') return;
+    const currentUserName = 'You (User)'; // Use this unique name for comments
 
     const comment = {
       id: Date.now().toString(),
       text: newComment,
-      user: 'You', // In real app, use actual user data
+      user: currentUserName, 
       timestamp: 'Just now',
       likes: 0
     };
@@ -138,53 +172,78 @@ const ChatAndComment = () => {
   };
 
   const handleLikeComment = (commentId) => {
-    setComments(prev => 
-      prev.map(comment => 
-        comment.id === commentId 
+    setComments(prev =>
+      prev.map(comment =>
+        comment.id === commentId
           ? { ...comment, likes: comment.likes + 1 }
           : comment
       )
     );
   };
 
-  const renderMessage = ({ item }) => (
-    <View style={[
-      styles.messageBubble,
-      item.sender === 'user' ? styles.userBubble : styles.botBubble
-    ]}>
-      <Text style={[
-        styles.messageText,
-        item.sender === 'user' ? styles.userMessageText : styles.botMessageText
+  const renderMessage = ({ item }) => {
+    const isUser = item.sender !== 'bot';
+    const senderName = item.sender;
+
+    return (
+      <View style={[
+        styles.messageRow,
+        isUser ? styles.userRow : styles.botRow
       ]}>
-        {item.text}
-      </Text>
-      <Text style={styles.timestamp}>
-        {item.timestamp}
-      </Text>
+        {!isUser && renderProfilePicture(senderName)}
+        <View style={[
+          styles.messageBubble,
+          isUser ? styles.userBubble : styles.botBubble
+        ]}>
+          <Text style={[
+            styles.messageText,
+            isUser ? styles.userMessageText : styles.botMessageText
+          ]}>
+            {item.text}
+          </Text>
+          <Text style={[
+            styles.timestamp,
+            isUser ? styles.userTimestamp : styles.botTimestamp
+          ]}>
+            {item.timestamp}
+          </Text>
+        </View>
+        {isUser && renderProfilePicture(senderName)}
+      </View>
+    );
+  };
+
+  const renderComment = ({ item }) => (
+    <View style={styles.commentCardContainer}>
+      {renderProfilePicture(item.user)}
+      <View style={styles.commentCard}>
+        <View style={styles.commentHeader}>
+          <Text style={styles.userName}>{item.user}</Text>
+          <Text style={styles.timestamp}>{item.timestamp}</Text>
+        </View>
+        <Text style={styles.commentText}>{item.text}</Text>
+        <TouchableOpacity
+          style={styles.likeButton}
+          onPress={() => handleLikeComment(item.id)}
+        >
+          <Text style={styles.likeText}>👍 {item.likes}</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 
-  const renderComment = ({ item }) => (
-    <View style={styles.commentCard}>
-      <View style={styles.commentHeader}>
-        <Text style={styles.userName}>{item.user}</Text>
-        <Text style={styles.timestamp}>{item.timestamp}</Text>
-      </View>
-      <Text style={styles.commentText}>{item.text}</Text>
-      <TouchableOpacity 
-        style={styles.likeButton}
-        onPress={() => handleLikeComment(item.id)}
-      >
-        <Text style={styles.likeText}>👍 {item.likes}</Text>
-      </TouchableOpacity>
-    </View>
-  );
+  // Set the offset to the height of your custom header (approx 40px padding + 3px border + 30px tab height)
+  // A safe, slightly larger value often works well. 90 is a good starting point for iOS, but for full screen
+  // a smaller value, or using the 'position' behavior, is often better.
+  const KEYBOARD_VERTICAL_OFFSET = Platform.OS === 'ios' ? 44 : 0; 
+  // We'll use the 'position' behavior on iOS for chat, which is often more reliable for full-screen chat
+  // and the 'padding' behavior for comments to raise the input itself.
 
   return (
     <View style={styles.container}>
       {/* Header with Tabs */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.tab, activeTab === 'chat' && styles.activeTab]}
           onPress={() => setActiveTab('chat')}
         >
@@ -192,7 +251,7 @@ const ChatAndComment = () => {
             💬 Chat
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.tab, activeTab === 'comments' && styles.activeTab]}
           onPress={() => setActiveTab('comments')}
         >
@@ -202,10 +261,14 @@ const ChatAndComment = () => {
         </TouchableOpacity>
       </View>
 
-      {/* Content Area */}
+      {/* Content Area - Wrapped in a container that takes the remaining space */}
       <View style={styles.content}>
         {activeTab === 'chat' ? (
-          <>
+          <KeyboardAvoidingView
+            style={styles.content} // Apply flex: 1 here to make it fill the space
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={KEYBOARD_VERTICAL_OFFSET} 
+          >
             <FlatList
               ref={flatListRef}
               data={messages}
@@ -215,27 +278,26 @@ const ChatAndComment = () => {
               contentContainerStyle={styles.messagesContainer}
             />
 
-            {!isKeyboardVisible && (
-              <KeyboardAvoidingView 
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={styles.inputContainer}
-              >
-                <TextInput
-                  style={styles.input}
-                  value={inputText}
-                  onChangeText={setInputText}
-                  placeholder="Type a message..."
-                  placeholderTextColor="#999"
-                  onSubmitEditing={handleSendMessage}
-                />
-                <TouchableOpacity style={styles.sendButton} onPress={handleSendMessage}>
-                  <Text style={styles.sendButtonText}>Send</Text>
-                </TouchableOpacity>
-              </KeyboardAvoidingView>
-            )}
-          </>
+            <View style={styles.inputContainer}>
+              <TextInput
+                style={styles.input}
+                value={inputText}
+                onChangeText={setInputText}
+                placeholder="Type a message..."
+                placeholderTextColor="#999"
+                onSubmitEditing={handleSendMessage}
+              />
+              <TouchableOpacity style={styles.sendButton} onPress={handleSendMessage}>
+                <Text style={styles.sendButtonText}>Send</Text>
+              </TouchableOpacity>
+            </View>
+          </KeyboardAvoidingView>
         ) : (
-          <>
+          <KeyboardAvoidingView
+            style={styles.content} // Apply flex: 1 here to make it fill the space
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={KEYBOARD_VERTICAL_OFFSET}
+          >
             <FlatList
               data={comments}
               renderItem={renderComment}
@@ -244,25 +306,20 @@ const ChatAndComment = () => {
               contentContainerStyle={styles.commentsContainer}
             />
 
-            {!isKeyboardVisible && (
-              <KeyboardAvoidingView 
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={styles.commentInputContainer}
-              >
-                <TextInput
-                  style={styles.commentInput}
-                  value={newComment}
-                  onChangeText={setNewComment}
-                  placeholder="Write a comment..."
-                  placeholderTextColor="#999"
-                  multiline
-                />
-                <TouchableOpacity style={styles.postButton} onPress={handleAddComment}>
-                  <Text style={styles.postButtonText}>Post</Text>
-                </TouchableOpacity>
-              </KeyboardAvoidingView>
-            )}
-          </>
+            <View style={styles.commentInputContainer}>
+              <TextInput
+                style={styles.commentInput}
+                value={newComment}
+                onChangeText={setNewComment}
+                placeholder="Write a comment..."
+                placeholderTextColor="#999"
+                multiline
+              />
+              <TouchableOpacity style={styles.postButton} onPress={handleAddComment}>
+                <Text style={styles.postButtonText}>Post</Text>
+              </TouchableOpacity>
+            </View>
+          </KeyboardAvoidingView>
         )}
       </View>
     </View>
@@ -277,7 +334,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     backgroundColor: '#007AFF',
-    paddingTop: 40,
+    paddingTop: 40, // Space for status bar
   },
   tab: {
     flex: 1,
@@ -298,29 +355,54 @@ const styles = StyleSheet.create({
     color: 'white',
   },
   content: {
-    flex: 1,
+    flex: 1, // Crucial: Makes content take up remaining space
   },
+  // --- Profile Picture Styles ---
+  avatar: {
+    width: 35,
+    height: 35,
+    borderRadius: 17.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginHorizontal: 8,
+    borderWidth: 1,
+    borderColor: '#eee',
+  },
+  avatarText: {
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  // --- Chat Styles ---
   messagesList: {
     flex: 1,
   },
   messagesContainer: {
-    padding: 15,
+    padding: 10,
+  },
+  messageRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginVertical: 4,
+  },
+  userRow: {
+    justifyContent: 'flex-end',
+  },
+  botRow: {
+    justifyContent: 'flex-start',
   },
   messageBubble: {
-    maxWidth: '80%',
+    maxWidth: '70%', 
     padding: 12,
     borderRadius: 18,
-    marginVertical: 8,
   },
   userBubble: {
     backgroundColor: '#007AFF',
-    alignSelf: 'flex-end',
-    marginLeft: '20%',
+    borderBottomRightRadius: 5,
   },
   botBubble: {
     backgroundColor: '#E5E5EA',
-    alignSelf: 'flex-start',
-    marginRight: '20%',
+    borderBottomLeftRadius: 5,
   },
   messageText: {
     fontSize: 16,
@@ -333,13 +415,18 @@ const styles = StyleSheet.create({
   },
   timestamp: {
     fontSize: 10,
-    color: 'rgba(0,0,0,0.5)',
     marginTop: 4,
     alignSelf: 'flex-end',
   },
+  userTimestamp: {
+    color: 'rgba(255,255,255,0.7)',
+  },
+  botTimestamp: {
+    color: 'rgba(0,0,0,0.5)',
+  },
   inputContainer: {
     flexDirection: 'row',
-    padding: 15,
+    padding: 10,
     borderTopWidth: 1,
     borderTopColor: '#ddd',
     backgroundColor: '#fff',
@@ -366,17 +453,23 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 16,
   },
+  // --- Comments Styles ---
   commentsList: {
     flex: 1,
   },
   commentsContainer: {
     padding: 15,
   },
+  commentCardContainer: {
+    flexDirection: 'row',
+    marginBottom: 12,
+    alignItems: 'flex-start',
+  },
   commentCard: {
+    flex: 1,
     backgroundColor: '#f8f9fa',
     padding: 15,
     borderRadius: 12,
-    marginBottom: 12,
     borderLeftWidth: 4,
     borderLeftColor: '#34C759',
   },
